@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Accenture Bubble Game – Integer Mode</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .game {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 12px;
+      width: 380px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      text-align: center;
+    }
+    h1 {
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+    .instruction {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+    .info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 12px;
+      color: #444;
+    }
+    .bubbles {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 30px 0;
+    }
+    .bubble {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      background: #ffffff; /* unselected = white */
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .bubble:hover { transform: scale(1.05); }
+    .bubble.clicked {
+      background: #374151; /* selected = dark */
+      color: #ffffff;
+      border-color: #374151;
+      pointer-events: none;
+    }
+    .status {
+      font-size: 14px;
+      min-height: 20px;
+      margin-top: 8px;
+    }
+    button {
+      margin-top: 12px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      background: #2563eb;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <h1>Accenture Bubble Game</h1>
+    <div class="instruction">Select the bubbles in order from the <b>LOWEST</b> to the <b>HIGHEST</b> value</div>
+
+    <div class="info">
+      <div>Q: <span id="qno">1</span>/10</div>
+      <div>Time: <span id="time">10</span>s</div>
+    </div>
+
+    <div class="bubbles" id="bubbles"></div>
+    <div class="status" id="status"></div>
+    <button onclick="startTest()">Start / Restart</button>
+  </div>
+
+  <script>
+    const TOTAL_QUESTIONS = 10;
+    const TIME_PER_QUESTION = 15;
+
+    let question = 1;
+    let score = 0;
+    let values = [];
+    let correctOrder = [];
+    let clickIndex = 0;
+    let timeLeft = TIME_PER_QUESTION;
+    let timer;
+
+    /* Generates ONLY integer results like Accenture test */
+    function randomExpression() {
+      const types = ['number', 'sub', 'mul', 'div'];
+      const t = types[Math.floor(Math.random() * types.length)];
+
+      if (t === 'number') {
+        const n = Math.floor(Math.random() * 15) + 1;
+        return { text: n.toString(), value: n };
+      }
+      if (t === 'sub') {
+        const a = Math.floor(Math.random() * 20) + 5;
+        const b = Math.floor(Math.random() * 10);
+        return { text: `${a}-${b}`, value: a - b };
+      }
+      if (t === 'mul') {
+        const a = Math.floor(Math.random() * 5) + 2;
+        const b = Math.floor(Math.random() * 5) + 2;
+        return { text: `${a}×${b}`, value: a * b };
+      }
+      // division with integer result
+      const b = Math.floor(Math.random() * 5) + 2;
+      const value = Math.floor(Math.random() * 8) + 2;
+      const a = b * value;
+      return { text: `${a}÷${b}`, value: value };
+    }
+
+    function startTest() {
+      question = 1;
+      score = 0;
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      clearInterval(timer);
+      clickIndex = 0;
+      timeLeft = TIME_PER_QUESTION;
+
+      document.getElementById('qno').textContent = question;
+      document.getElementById('time').textContent = timeLeft;
+      document.getElementById('status').textContent = '';
+
+      values = [randomExpression(), randomExpression(), randomExpression()];
+      correctOrder = [...values]
+        .sort((a, b) => a.value - b.value)
+        .map(v => v.value);
+
+      const container = document.getElementById('bubbles');
+      container.innerHTML = '';
+
+      values.forEach(v => {
+        const div = document.createElement('div');
+        div.className = 'bubble';
+        div.textContent = v.text;
+        div.onclick = () => handleClick(div, v.value);
+        container.appendChild(div);
+      });
+
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('time').textContent = timeLeft;
+        if (timeLeft <= 0) nextQuestion(false);
+      }, 1000);
+    }
+
+    function handleClick(el, value) {
+      if (value === correctOrder[clickIndex]) {
+        el.classList.add('clicked');
+        clickIndex++;
+        if (clickIndex === correctOrder.length) nextQuestion(true);
+      } else {
+        nextQuestion(false);
+      }
+    }
+
+    function nextQuestion(correct) {
+      clearInterval(timer);
+      if (correct) score++;
+      question++;
+
+      if (question > TOTAL_QUESTIONS) showResult();
+      else setTimeout(loadQuestion, 500);
+    }
+
+    function showResult() {
+      document.getElementById('bubbles').innerHTML = '';
+      document.getElementById('status').innerHTML = `Test Completed ✔️<br><br><b>Score: ${score} / ${TOTAL_QUESTIONS}</b>`;
+      document.getElementById('time').textContent = '-';
+    }
+  </script>
+</body>
+</html>
